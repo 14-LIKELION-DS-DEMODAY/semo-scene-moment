@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ConfirmModal from '../../components/common/ConfirmModal';
 import MobileLayout from '../../layouts/MobileLayout';
 import Header from '../../components/common/Header';
 import { getMe } from '../../api/home';
@@ -48,7 +46,6 @@ function MenuItem({
 
 export default function MyPage() {
   const navigate = useNavigate();
-  const [deleteOpen, setDeleteOpen] = useState(false);
 
   // 조회에 실패하면 전체 메뉴를 보여줌 (기록 삭제는 서버 없이도 할 수 있어야 함)
   const { data: me, error } = useApi('me', getMe);
@@ -60,12 +57,6 @@ export default function MyPage() {
 
   // TODO: 사진 공개 범위 및 이용 안내 페이지 라우트 확정 후 연결
   const handleOpenGuide = () => navigate('/my/guide');
-
-  // 이 기기에 저장된 기록(닉네임 등)을 모두 지우고 시작 화면으로 이동
-  const handleDeleteRecords = () => {
-    localStorage.clear();
-    navigate('/');
-  };
 
   return (
     <MobileLayout hasBottomNav bottomNavType="main">
@@ -91,19 +82,11 @@ export default function MyPage() {
 
             <section>
               <SectionTitle>내 활동</SectionTitle>
-              <MenuItem label="이 기기에서의 기록 모두 삭제" onClick={() => setDeleteOpen(true)} />
+              <MenuItem label="이 기기에서의 기록 모두 삭제" onClick={() => navigate('/my/delete')} />
             </section>
           </>
         )}
       </div>
-
-      <ConfirmModal
-        open={deleteOpen}
-        title="기록을 삭제하겠습니까?"
-        description={'이 기기에 저장된 기록이 모두 사라집니다.\n삭제된 데이터는 되돌릴 수 없습니다.'}
-        onCancel={() => setDeleteOpen(false)}
-        onConfirm={handleDeleteRecords}
-      />
     </MobileLayout>
   );
 }
