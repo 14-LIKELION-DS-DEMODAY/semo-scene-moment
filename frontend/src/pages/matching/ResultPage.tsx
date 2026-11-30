@@ -2,7 +2,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, errorMessage } from '../../api/client'
 import { getMatchingResult } from '../../api/matching'
 import Button from '../../components/common/Button'
-import Header from '../../components/common/Header'
 import StatusView from '../../components/common/StatusView'
 import MatchedMomentCard from '../../components/semo/MatchedMomentCard'
 import { useApi } from '../../hooks/useApi'
@@ -36,7 +35,20 @@ function Result({ semoId, uploadId }: { semoId: string; uploadId: string }) {
   if (error instanceof ApiError && FINAL_ERRORS.includes(error.code)) {
     return <Unavailable message={errorMessage(error)} onLeave={goSemo} />
   }
-  if (error || !result) return <StatusView error={error} onRetry={reload} />
+  if (error || !result) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <StatusView error={error} onRetry={reload} />
+        {!!error && (
+          <div className="mt-auto px-6 pb-[50px] pt-8">
+            <Button variant="secondary" onClick={goSemo}>
+              세모 보기
+            </Button>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-1 flex-col px-6">
@@ -47,7 +59,7 @@ function Result({ semoId, uploadId }: { semoId: string; uploadId: string }) {
         전체 사진 {result.analyzedPhotoCount}장 분석 완료
       </p>
 
-      <ul className="mt-[30px] flex max-h-[494px] flex-col gap-[10px] overflow-y-auto">
+      <ul className="mt-[30px] flex max-h-[494px] flex-col gap-[10px] overflow-y-auto [scrollbar-width:none]">
         {result.moments.map((m) => (
           <MatchedMomentCard
             key={m.momentId}
@@ -57,7 +69,7 @@ function Result({ semoId, uploadId }: { semoId: string; uploadId: string }) {
         ))}
       </ul>
 
-      <div className="mt-auto pb-[50px] pt-8">
+      <div className="mt-auto pb-[50px] pt-[30px]">
         {result.reviewPhotoCount > 0 ? (
           <Button variant="warning" onClick={() => navigate(reviewPhotosPath(semoId, uploadId))}>
             확인이 필요한 사진 {result.reviewPhotoCount}장
@@ -80,7 +92,9 @@ export default function ResultPage() {
 
   return (
     <MobileLayout>
-      <Header variant="back" title="매칭 결과" onBack={goSemo} />
+      <header className="flex h-[87px] shrink-0 items-center px-6 pt-[60px]">
+        <h1 className="text-[19px] font-bold leading-[1.2] text-black">매칭 결과</h1>
+      </header>
       {uploadId ? (
         <Result key={uploadId} semoId={semoId} uploadId={uploadId} />
       ) : (
