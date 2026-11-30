@@ -1,17 +1,29 @@
-import type { Moment } from './moment'
+export interface MatchedMoment {
+  momentId: number
+  name: string
+  startAt: string
+  photoCount: number
+  participantCount: number
+  thumbnailUrl: string | null
+}
 
 export interface MatchingResult {
-  moments: Moment[]
-  totalPhotos: number
-  unclassifiedCount: number
+  newMomentCount: number
+  analyzedPhotoCount: number
+  reviewPhotoCount: number
+  moments: MatchedMoment[]
 }
 
-export interface UnclassifiedPhoto {
-  id: string
-  url?: string
+export interface ReviewPhoto {
+  photoId: number
+  imageUrl: string
+  takenAt: string | null
+  candidates: MatchedMoment[]
 }
 
-export interface PhotoAssignment {
-  photoId: string
-  momentId: string
+export type PhotoAssignment = { momentId: number } | { newMoment: true }
+
+export interface AssignResult {
+  momentId: number
+  remainingReviewCount: number
 }

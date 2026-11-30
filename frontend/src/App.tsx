@@ -11,7 +11,7 @@ import JoinCodePage from "./pages/join/JoinCodePage";
 import UploadPage from "./pages/upload";
 import AnalysisPage from "./pages/matching/AnalysisPage";
 import ResultPage from "./pages/matching/ResultPage";
-import ManualPage from "./pages/matching/ManualPage";
+import ReviewPhotosPage from "./pages/matching/ReviewPhotosPage";
 import MomentDetailPage from "./pages/moment/MomentDetailPage";
 import PhotoPage from "./pages/photo/PhotoPage";
 
@@ -43,7 +43,7 @@ export default function App() {
         <Route path="/upload/:semoId" element={<UploadPage />} />
         <Route path="/semo/:semoId/uploads/:uploadId/analysis" element={<AnalysisPage />} />
         <Route path="/semo/:semoId/matching" element={<ResultPage />} />
-        <Route path="/semo/:semoId/matching/manual" element={<ManualPage />} />
+        <Route path="/semo/:semoId/review-photos" element={<ReviewPhotosPage />} />
         <Route path="/join" element={<JoinCodePage />} />
         <Route path="/join/:code" element={<JoinPage />} />
 
