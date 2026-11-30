@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/common/Button';
+import ReviewNoticeCard from '../../components/semo/ReviewNoticeCard';
 import emptyWaveImg from '../../assets/icons/empty-wave.svg';
 import semoIconEmptyImg from '../../assets/icons/semo-icon-empty.svg';
 
@@ -34,6 +35,8 @@ export default function EmptySemoView({ semoId }: EmptySemoViewProps) {
           사진을 추가하면 파도가 나타나요
         </p>
       </div>
+
+      <ReviewNoticeCard semoId={semoId} className="mt-6" />
 
       {/* 하단 버튼: 남는 공간 아래로 밀어냄 (화면 하단에서 50px) */}
       <div className="mt-auto flex flex-col gap-[15px] pb-[26px] pt-6">

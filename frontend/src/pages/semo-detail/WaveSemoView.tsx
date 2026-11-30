@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MomentWaveChart from '../../components/semo/MomentWaveChart';
+import ReviewNoticeCard from '../../components/semo/ReviewNoticeCard';
 import { formatKoreanDate } from '../../utils/wave';
 import { momentPath } from '../../utils/routes';
 import type { WaveMoment } from '../../api/moment';
@@ -61,6 +62,8 @@ export default function WaveSemoView({
           onSelect={setSelectedMomentId}
         />
       </div>
+
+      <ReviewNoticeCard semoId={semoId} className="mt-6" />
 
       {/* 선택한 순간 */}
       <section className="mt-6 flex flex-col gap-[10px]">
