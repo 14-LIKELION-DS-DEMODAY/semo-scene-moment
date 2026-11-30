@@ -1,9 +1,9 @@
 import caretImg from '../../assets/icons/icon-caret-right-small.svg'
-import type { Moment } from '../../types/moment'
+import type { MatchedMoment } from '../../types/matching'
 import { formatMomentDateTime } from '../../utils/moment'
 
 interface MatchedMomentCardProps {
-  moment: Moment
+  moment: MatchedMoment
   onOpen: () => void
 }
 
@@ -17,11 +17,11 @@ export default function MatchedMomentCard({ moment, onOpen }: MatchedMomentCardP
       )}
       <div className="flex min-w-0 flex-col justify-between py-3">
         <div className="flex flex-col gap-[10px]">
-          <p className="text-[17px] font-bold text-black">{moment.title}</p>
+          <p className="text-[17px] font-bold text-black">{moment.name}</p>
           <div className="flex gap-[15px] whitespace-nowrap text-[12px] font-medium text-subtle">
-            <span>{formatMomentDateTime(moment)}</span>
+            <span>{formatMomentDateTime(moment.startAt)}</span>
             <span>사진 {moment.photoCount}장</span>
-            <span>{moment.memberCount}명</span>
+            <span>{moment.participantCount}명</span>
           </div>
         </div>
         <button
