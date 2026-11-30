@@ -126,7 +126,7 @@ export default function ReviewPhotosPage() {
   const navigate = useNavigate()
   // 들어온 곳: 매칭 결과(uploadId 있음) 또는 세모 보기
   const donePath = uploadId ? matchingPath(semoId, uploadId) : semoPath(semoId)
-  // 매칭 결과나 세모 보기 카드에서 들어왔으면 donePath 화면이 바로 아래에 있음
+  // 앱 안(매칭 결과, 세모 보기 카드, 홈)에서 들어왔으면 이전 화면으로 되돌아감
   const canGoBack = !!(useLocation().state as { canGoBack?: boolean } | null)?.canGoBack
   // 연달아 눌러도 한 번만 이동
   const leftRef = useRef(false)
