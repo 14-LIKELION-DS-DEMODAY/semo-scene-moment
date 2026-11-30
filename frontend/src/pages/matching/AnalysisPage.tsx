@@ -5,8 +5,10 @@ import { cancelUpload, getUpload, retryUpload } from '../../api/upload'
 import ring1 from '../../assets/icons/analysis-ring-1.svg'
 import ring2 from '../../assets/icons/analysis-ring-2.svg'
 import ring3 from '../../assets/icons/analysis-ring-3.svg'
+import xCircleIcon from '../../assets/icons/icon-x-circle.svg'
 import logoImg from '../../assets/icons/logo.svg'
 import Button from '../../components/common/Button'
+import ConfirmModal from '../../components/common/ConfirmModal'
 import Header from '../../components/common/Header'
 import Toast from '../../components/common/Toast'
 import { useToast } from '../../hooks/useToast'
@@ -14,6 +16,7 @@ import MobileLayout from '../../layouts/MobileLayout'
 import { afterAnalysisPath, afterCancelPath } from '../../utils/routes'
 
 const POLL_INTERVAL_MS = 1500
+const LEAVE_DELAY_MS = 1500
 
 type View = 'analyzing' | 'failed' | 'uploading' | 'canceled' | 'missing' | 'forbidden'
 
@@ -22,7 +25,11 @@ const TEXTS: Record<View, { title: string; description: string }> = {
     title: '사진을 분석하고 있어요.',
     description: '사진에 기록된 정보를 바탕으로 같은 순간을 찾고 있어요.',
   },
-  failed: { title: '사진을 분석하지 못했어요.', description: '다시 시도하거나 업로드를 취소해주세요.' },
+  failed: {
+    title: '사진을 분석하지 못했어요.',
+    description:
+      '선택한 사진의 정보를 읽던 중 문제가 발생했어요.\n잠시 후 다시 시도하거나 다른 사진을 업로드 해주세요.',
+  },
   uploading: {
     title: '업로드가 끝나지 않았어요.',
     description: '업로드를 취소하고 사진을 다시 올려주세요.',
@@ -48,6 +55,11 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
   const [round, setRound] = useState(0)
   const [unstable, setUnstable] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [completed, setCompleted] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  // 분석 중 취소: 요청 중이거나 안내 후 나가는 중에는 상태 조회와 자동 이동을 멈춤
+  const [cancelPhase, setCancelPhase] = useState<'idle' | 'requesting' | 'leaving'>('idle')
+  const cancelling = cancelPhase !== 'idle'
   const busyRef = useRef(false)
   const mountedRef = useRef(true)
   const toast = useToast()
@@ -60,6 +72,7 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
   }, [])
 
   useEffect(() => {
+    if (cancelling) return
     let active = true
     let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -69,9 +82,8 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
         const { status } = await getUpload(uploadId)
         if (!active) return
         setUnstable(false)
-        if (status === 'COMPLETED') {
-          navigate(afterAnalysisPath(semoId, uploadId), { replace: true })
-        } else if (status === 'FAILED') setView('failed')
+        if (status === 'COMPLETED') setCompleted(true)
+        else if (status === 'FAILED') setView('failed')
         else if (status === 'CANCELED') setView('canceled')
         else if (status === 'UPLOADING') setView('uploading')
         else {
@@ -93,7 +105,23 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
       active = false
       clearTimeout(timer)
     }
-  }, [semoId, uploadId, round, navigate])
+  }, [uploadId, round, cancelling])
+
+  // 확인 모달이 떠 있으면 닫은 뒤에 이동
+  useEffect(() => {
+    if (!completed || confirmOpen || cancelling) return
+    navigate(afterAnalysisPath(semoId, uploadId), { replace: true })
+  }, [completed, confirmOpen, cancelling, semoId, uploadId, navigate])
+
+  // 토스트를 보여준 뒤 이동
+  useEffect(() => {
+    if (cancelPhase !== 'leaving') return
+    const timer = setTimeout(
+      () => navigate(afterCancelPath(semoId), { replace: true }),
+      LEAVE_DELAY_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [cancelPhase, semoId, navigate])
 
   const goSemo = () => navigate(afterCancelPath(semoId), { replace: true })
 
@@ -128,6 +156,43 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
   const retry = () => run(() => retryUpload(uploadId), restart)
   const cancel = () => run(() => cancelUpload(uploadId), goSemo)
 
+  // 실패하면 상태 조회를 다시 시작
+  const resumeAfterCancelError = (error: unknown) => {
+    const final = finalView(error)
+    if (final) setView(final)
+    else toast.show(errorMessage(error))
+    busyRef.current = false
+    setCancelPhase('idle')
+  }
+
+  const cancelAnalysis = async () => {
+    setConfirmOpen(false)
+    if (busyRef.current) return
+    busyRef.current = true
+    setCancelPhase('requesting')
+    try {
+      await cancelUpload(uploadId)
+      if (mountedRef.current) goSemo()
+    } catch (error) {
+      if (!mountedRef.current) return
+      if (!(error instanceof ApiError) || error.code !== 'UPLOAD_NOT_IN_PROGRESS') {
+        return resumeAfterCancelError(error)
+      }
+      try {
+        const { status } = await getUpload(uploadId)
+        if (!mountedRef.current) return
+        if (status === 'COMPLETED') {
+          navigate(afterAnalysisPath(semoId, uploadId), { replace: true })
+        } else {
+          toast.show('이미 분석이 진행 중이라 취소할 수 없어요.')
+          setCancelPhase('leaving')
+        }
+      } catch (statusError) {
+        if (mountedRef.current) resumeAfterCancelError(statusError)
+      }
+    }
+  }
+
   const { title, description } = TEXTS[view]
 
   return (
@@ -135,7 +200,16 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
       <Header variant="back" title="사진 업로드" />
       <div className="flex flex-1 flex-col px-6">
         <h2 className="mt-[60px] text-[26px] font-bold leading-[31px] text-black">{title}</h2>
-        <p className="mt-5 text-[14px] leading-[17px] text-black">{description}</p>
+        <p className="mt-5 whitespace-pre-line text-[14px] leading-[17px] text-black">
+          {description}
+        </p>
+
+        {view === 'failed' && (
+          <div className="relative mx-auto mt-[164px] h-[138px] w-[138px]">
+            <img src={logoImg} alt="" className="h-[138px] w-[138px]" />
+            <img src={xCircleIcon} alt="" className="absolute left-[98px] top-[97px] max-w-none" />
+          </div>
+        )}
 
         {view === 'analyzing' && (
           <>
@@ -155,8 +229,8 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
 
         <div className="mt-auto flex flex-col gap-[15px] pb-[50px] pt-10">
           {view === 'analyzing' && (
-            <Button variant="secondary" onClick={goSemo}>
-              나가기
+            <Button variant="secondary" disabled={cancelling} onClick={() => setConfirmOpen(true)}>
+              취소하기
             </Button>
           )}
           {view === 'failed' && (
@@ -166,7 +240,7 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
           )}
           {(view === 'failed' || view === 'uploading') && (
             <Button variant="secondary" disabled={busy} onClick={cancel}>
-              취소
+              취소하기
             </Button>
           )}
           {(view === 'canceled' || view === 'missing' || view === 'forbidden') && (
@@ -174,6 +248,15 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
           )}
         </div>
       </div>
+      <ConfirmModal
+        open={confirmOpen}
+        title="분석을 취소하겠습니까?"
+        description={'사진 분석 과정이 취소됩니다.\n취소한 과정은 되돌릴 수 없습니다.'}
+        cancelLabel="분석 계속"
+        confirmLabel="분석 취소"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={cancelAnalysis}
+      />
       <Toast message={toast.message} />
     </MobileLayout>
   )
