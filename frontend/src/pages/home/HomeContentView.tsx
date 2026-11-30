@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import SemoCard from '../../components/semo/SemoCard';
 import type { SemoItem } from '../../types/semo';
+import type { ContinueOrganizing } from '../../api/home';
+import { reviewPhotosPath } from '../../utils/routes';
+import caretDangerIcon from '../../assets/icons/icon-caret-right-danger.svg';
 import plusIcon from '../../assets/icons/icon-plus.svg';
 import linkIcon from '../../assets/icons/icon-link.svg';
 import chevronRightIcon from '../../assets/icons/icon-chevron-right.svg';
@@ -12,6 +15,7 @@ import chevronRightIcon from '../../assets/icons/icon-chevron-right.svg';
 interface HomeContentViewProps {
   /** 기본 닉네임 (아직 없으면 null) */
   nickname: string | null;
+  continueOrganizing: ContinueOrganizing | null;
   semoList: SemoItem[];
   /** 이어서 보기 */
   recentSemo: SemoItem | null;
@@ -34,7 +38,12 @@ function SectionHeader({ title, onMore }: { title: string; onMore: () => void })
   );
 }
 
-export default function HomeContentView({ nickname, semoList, recentSemo }: HomeContentViewProps) {
+export default function HomeContentView({
+  nickname,
+  continueOrganizing,
+  semoList,
+  recentSemo,
+}: HomeContentViewProps) {
   const navigate = useNavigate();
 
   // 참여 중인 세모: 최대 2개만 노출
@@ -48,7 +57,25 @@ export default function HomeContentView({ nickname, semoList, recentSemo }: Home
           <h2 className="text-[26px] font-bold leading-[1.2] text-black">
             {nickname ? `${nickname}님, 반갑습니다!` : '반갑습니다!'}
           </h2>
-          <p className="text-[13px] leading-[1.2] text-[#ACACAC]">함께한 순간들을 다시 만나볼까요?</p>
+          {continueOrganizing ? (
+            <button
+              type="button"
+              onClick={() =>
+                navigate(reviewPhotosPath(String(continueOrganizing.semoId)), {
+                  state: { canGoBack: true },
+                })
+              }
+              className="flex max-w-full items-center gap-[6px] self-start text-[13px] leading-[1.2] text-danger"
+            >
+              <span className="flex min-w-0 gap-[0.25em]">
+                <span className="truncate">{continueOrganizing.name}</span>
+                <span className="shrink-0">이어서 정리하기</span>
+              </span>
+              <img src={caretDangerIcon} alt="" className="h-3 w-3 shrink-0" />
+            </button>
+          ) : (
+            <p className="text-[13px] leading-[1.2] text-[#ACACAC]">함께한 순간들을 다시 만나볼까요?</p>
+          )}
         </div>
 
         {/* 액션 카드 2개 */}

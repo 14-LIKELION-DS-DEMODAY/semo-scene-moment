@@ -24,6 +24,7 @@ export default function HomePage() {
       ) : (
         <HomeContentView
           nickname={home.nickname}
+          continueOrganizing={home.continueOrganizing}
           semoList={home.semos}
           recentSemo={home.recentSemo}
         />

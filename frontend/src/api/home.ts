@@ -28,15 +28,23 @@ export type SemoSort = 'ACTIVITY' | 'CREATED' | 'DATE'
 export const getMe = () =>
   api<{ defaultNickname: string | null; hasSemo: boolean }>('/api/guests/me')
 
+export interface ContinueOrganizing {
+  semoId: number
+  name: string
+  reviewPhotoCount: number
+}
+
 export async function getHome() {
   const home = await api<{
     nickname: string | null
+    continueOrganizing: ContinueOrganizing | null
     recentSemo: SemoCardResponse | null
     semos: SemoCardResponse[]
   }>('/api/home')
 
   return {
     nickname: home.nickname,
+    continueOrganizing: home.continueOrganizing,
     recentSemo: home.recentSemo ? toSemoItem(home.recentSemo) : null,
     semos: home.semos.map(toSemoItem),
   }
