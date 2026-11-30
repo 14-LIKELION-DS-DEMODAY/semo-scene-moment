@@ -9,6 +9,7 @@ interface MomentPickerProps {
   value: MomentChoice | null
   onChange: (choice: MomentChoice | null) => void
   className?: string
+  allowNew?: boolean
 }
 
 const itemClass = (selected: boolean) =>
@@ -16,7 +17,13 @@ const itemClass = (selected: boolean) =>
     selected ? 'border-primary-dark' : 'border-line'
   }`
 
-export default function MomentPicker({ candidates, value, onChange, className = '' }: MomentPickerProps) {
+export default function MomentPicker({
+  candidates,
+  value,
+  onChange,
+  className = '',
+  allowNew = true,
+}: MomentPickerProps) {
   const toggle = (choice: MomentChoice) => onChange(choice === value ? null : choice)
 
   return (
@@ -45,19 +52,21 @@ export default function MomentPicker({ candidates, value, onChange, className = 
           </button>
         </li>
       ))}
-      <li>
-        <button
-          type="button"
-          aria-pressed={value === 'new'}
-          onClick={() => toggle('new')}
-          className={itemClass(value === 'new')}
-        >
-          <div className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-[10px] bg-surface">
-            <img src={plusImg} alt="" className="h-[23px] w-[23px]" />
-          </div>
-          <p className="text-[14px] font-bold leading-[17px] text-black">새 Moment로 넣기</p>
-        </button>
-      </li>
+      {allowNew && (
+        <li>
+          <button
+            type="button"
+            aria-pressed={value === 'new'}
+            onClick={() => toggle('new')}
+            className={itemClass(value === 'new')}
+          >
+            <div className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-[10px] bg-surface">
+              <img src={plusImg} alt="" className="h-[23px] w-[23px]" />
+            </div>
+            <p className="text-[14px] font-bold leading-[17px] text-black">새 Moment로 넣기</p>
+          </button>
+        </li>
+      )}
     </ul>
   )
 }

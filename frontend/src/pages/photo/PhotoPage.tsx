@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MobileLayout from '../../layouts/MobileLayout';
 import Header from '../../components/common/Header';
 import CommentInput from '../../components/photo/CommentInput';
 import CommentSheet from '../../components/photo/CommentSheet';
 import PhotoMenuSheet from '../../components/photo/PhotoMenuSheet';
+import MoveMomentSheet from '../../components/photo/MoveMomentSheet';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import StatusView from '../../components/common/StatusView';
 import Toast from '../../components/common/Toast';
@@ -17,11 +18,11 @@ import {
   setPhotoLike,
   type PhotoDetail,
 } from '../../api/photo';
-import { errorMessage } from '../../api/client';
+import { ApiError, errorMessage } from '../../api/client';
 import { useApi } from '../../hooks/useApi';
 import { useToast } from '../../hooks/useToast';
 import { formatPhotoDate } from '../../utils/photo';
-import { momentPath, photoPath, semoPath } from '../../utils/routes';
+import { momentPath, photoPath, semoPath, type BackState } from '../../utils/routes';
 import dotsIcon from '../../assets/icons/icon-dots.svg';
 import heartIcon from '../../assets/icons/icon-heart.svg';
 import heartFilledIcon from '../../assets/icons/icon-heart-filled.svg';
@@ -48,6 +49,8 @@ interface PhotoViewProps {
   onGoTo: (photoId: number) => void;
   /** 댓글이 바뀐 뒤 사진 정보를 다시 조회 */
   onChanged: () => void;
+  /** 사진을 다른 Moment로 옮긴 뒤 */
+  onMoved: (targetMomentId: string) => void;
 }
 
 function PhotoView({
@@ -59,8 +62,10 @@ function PhotoView({
   onToggleOriginal,
   onGoTo,
   onChanged,
+  onMoved,
 }: PhotoViewProps) {
   const navigate = useNavigate();
+  const backState = useLocation().state as BackState | null;
   const toast = useToast();
   const photoId = String(photo.photoId);
 
@@ -71,6 +76,23 @@ function PhotoView({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  // 이동으로 지금 Moment가 사라져서 세모 보기로 나가기 직전
+  const [leaving, setLeaving] = useState(false);
+
+  // 지금 Moment가 사라졌을 때: 사라진 Moment·사진 화면을 히스토리에 남기지 않고 세모 보기로
+  const leaveToSemo = useCallback(() => {
+    if (backState?.momentId && backState.fromSemo) navigate(-2);
+    // 아래의 Moment 상세로 돌아가면 그 화면이 자신을 세모 보기로 바꿔치기함
+    else if (backState?.momentId === momentId) navigate(-1);
+    else navigate(semoPath(semoId), { replace: true });
+  }, [backState, momentId, navigate, semoId]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(leaveToSemo, 1500);
+    return () => clearTimeout(timer);
+  }, [leaving, leaveToSemo]);
 
   // 전체 댓글은 "모두 보기"를 열었을 때 조회 (댓글 수가 바뀌면 다시 조회)
   const allComments = useApi(`comments:${commentsOpen}:${photo.commentCount}`, () =>
@@ -120,8 +142,20 @@ function PhotoView({
     });
   };
 
-  // TODO: 다른 Moment로 이동 화면 확정 후 연결
-  const handleMove = () => setMenuOpen(false);
+  const handleMove = () => {
+    setMenuOpen(false);
+    setMoveOpen(true);
+  };
+
+  const handleMoved = (targetMomentId: number, fromMomentDeleted: boolean) => {
+    setMoveOpen(false);
+    toast.show('사진을 이동했어요.');
+    if (fromMomentDeleted) {
+      setLeaving(true);
+      return;
+    }
+    onMoved(String(targetMomentId));
+  };
 
   // 삭제 메뉴 → 삭제 확인 모달
   const handleDelete = () => {
@@ -133,8 +167,23 @@ function PhotoView({
   const handleConfirmDelete = () => {
     setDeleteOpen(false);
     run(async () => {
-      const { momentDeleted } = await deletePhoto(photoId);
-      navigate(momentDeleted ? semoPath(semoId) : momentPath(semoId, momentId), { replace: true });
+      try {
+        const historyIndex = window.history.state?.idx;
+        const { momentDeleted } = await deletePhoto(photoId);
+        // 응답을 기다리는 동안 뒤로 갔다면 히스토리를 더 움직이지 않음
+        if (window.history.state?.idx !== historyIndex) return;
+        if (momentDeleted) leaveToSemo();
+        else if (backState?.momentId === momentId) navigate(-1);
+        else {
+          navigate(momentPath(semoId, momentId), {
+            replace: true,
+            state: { fromSemo: backState?.momentId ? false : undefined },
+          });
+        }
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== 'FORBIDDEN') throw e;
+        toast.show('내가 올린 사진만 삭제할 수 있어요.');
+      }
     });
   };
 
@@ -305,6 +354,20 @@ function PhotoView({
         onCancel={() => setDeleteOpen(false)}
         onConfirm={handleConfirmDelete}
       />
+      {moveOpen && (
+        <MoveMomentSheet
+          semoId={semoId}
+          momentId={momentId}
+          photoId={photoId}
+          onClose={() => setMoveOpen(false)}
+          onMoved={handleMoved}
+          onError={(message) => {
+            setMoveOpen(false);
+            toast.show(message);
+          }}
+        />
+      )}
+      {leaving && <div className="fixed inset-0 z-10" />}
       <Toast message={toast.message} />
     </MobileLayout>
   );
@@ -319,6 +382,7 @@ export default function PhotoPage() {
   const [searchParams] = useSearchParams();
   const participantId = searchParams.get('participantId') ?? undefined;
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [original, setOriginal] = useState(false);
 
   const { data: photo, error, reload } = useApi(`photo:${photoId}:${participantId ?? ''}`, () =>
@@ -344,8 +408,20 @@ export default function PhotoPage() {
         pathname: photoPath(semoId, momentId, String(nextId)),
         search: participantId ? `?participantId=${participantId}` : '',
       },
-      { replace: true },
+      { replace: true, state },
     );
+  };
+
+  // 같은 사진 화면을 옮긴 Moment 주소로 바꾸고, 이전/다음 사진을 다시 조회
+  const handleMoved = (targetMomentId: string) => {
+    navigate(
+      {
+        pathname: photoPath(semoId, targetMomentId, photoId),
+        search: participantId ? `?participantId=${participantId}` : '',
+      },
+      { replace: true, state },
+    );
+    reload();
   };
 
   const thumbnails = (strip.data?.photos ?? []).filter(
@@ -364,6 +440,7 @@ export default function PhotoPage() {
       onToggleOriginal={() => setOriginal((prev) => !prev)}
       onGoTo={goTo}
       onChanged={reload}
+      onMoved={handleMoved}
     />
   );
 }

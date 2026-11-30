@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MobileLayout from '../../layouts/MobileLayout';
 import Header from '../../components/common/Header';
 import StatusView from '../../components/common/StatusView';
 import Toast from '../../components/common/Toast';
 import RenameSheet from '../../components/moment/RenameSheet';
 import { getMoment, renameMoment } from '../../api/moment';
-import { errorMessage } from '../../api/client';
+import { ApiError, errorMessage } from '../../api/client';
 import { useApi } from '../../hooks/useApi';
 import { useToast } from '../../hooks/useToast';
 import { formatClock } from '../../utils/photo';
-import { photoPath } from '../../utils/routes';
+import { photoPath, semoPath, type BackState } from '../../utils/routes';
 import pencilIcon from '../../assets/icons/icon-pencil.svg';
 
 /**
@@ -22,6 +22,7 @@ import pencilIcon from '../../assets/icons/icon-pencil.svg';
  */
 function MomentDetail({ semoId, momentId }: { semoId: string; momentId: string }) {
   const navigate = useNavigate();
+  const backState = useLocation().state as BackState | null;
   const [searchParams, setSearchParams] = useSearchParams();
   const participantId = searchParams.get('participantId');
   const toast = useToast();
@@ -31,6 +32,11 @@ function MomentDetail({ semoId, momentId }: { semoId: string; momentId: string }
   const [renamedTitle, setRenamedTitle] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
+
+  // 사라진 Moment가 히스토리에 남아 있다가 열리면 세모 보기로 바꿔치기
+  if (error instanceof ApiError && error.code === 'MOMENT_NOT_FOUND') {
+    return <Navigate to={semoPath(semoId)} replace />;
+  }
 
   if (error || !moment) {
     return (
@@ -55,7 +61,7 @@ function MomentDetail({ semoId, momentId }: { semoId: string; momentId: string }
   ];
 
   const selectFilter = (id: string | null) => {
-    setSearchParams(id ? { participantId: id } : {}, { replace: true });
+    setSearchParams(id ? { participantId: id } : {}, { replace: true, state: backState });
   };
 
   const handleRename = async (nextTitle: string) => {
@@ -130,10 +136,13 @@ function MomentDetail({ semoId, momentId }: { semoId: string; momentId: string }
               type="button"
               aria-label="사진 보기"
               onClick={() =>
-                navigate({
-                  pathname: photoPath(semoId, momentId, String(photo.photoId)),
-                  search: participantId ? `?participantId=${participantId}` : '',
-                })
+                navigate(
+                  {
+                    pathname: photoPath(semoId, momentId, String(photo.photoId)),
+                    search: participantId ? `?participantId=${participantId}` : '',
+                  },
+                  { state: { momentId, fromSemo: backState?.fromSemo } },
+                )
               }
               className="h-[80px] w-[80px] overflow-hidden rounded-[10px] border border-[#DFE9EE] bg-[#F7FAFC]"
             >

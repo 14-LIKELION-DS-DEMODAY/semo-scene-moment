@@ -67,7 +67,7 @@ export default function WaveSemoView({
         <h3 className="text-[16px] font-bold leading-[1.2] text-black">선택한 순간</h3>
         <button
           type="button"
-          onClick={() => navigate(momentPath(semoId, selectedMoment.id))}
+          onClick={() => navigate(momentPath(semoId, selectedMoment.id), { state: { fromSemo: true } })}
           className="flex h-[83px] w-full items-center justify-between rounded-[14px] border border-[#DFE9EE] bg-white py-[7px] pl-[7px] pr-[9px] text-left"
         >
           <div className="flex items-center gap-[15px]">
