@@ -3,6 +3,9 @@ import StartPage from "./pages/start/StartPage";
 import HomePage from "./pages/home/HomePage";
 import SemoListPage from "./pages/home/SemoListPage";
 import MyPage from "./pages/my/MyPage";
+import NicknamePage from "./pages/my/NicknamePage";
+import GuidePage from "./pages/my/GuidePage";
+import DeleteRecordsPage from "./pages/my/DeleteRecordsPage";
 import SemoDetailPage from "./pages/semo-detail/SemoDetailPage";
 import SemoCreatePage from "./pages/semo-create";
 import InvitePage from "./pages/invite";
@@ -37,6 +40,9 @@ export default function App() {
 
         {/* 마이페이지 */}
         <Route path="/my" element={<MyPage />} />
+        <Route path="/my/nickname" element={<NicknamePage />} />
+        <Route path="/my/guide" element={<GuidePage />} />
+        <Route path="/my/delete" element={<DeleteRecordsPage />} />
 
         {/* 친구 초대 / 참여 / 사진 업로드*/}
         <Route path="/invite/:semoId" element={<InvitePage />} />

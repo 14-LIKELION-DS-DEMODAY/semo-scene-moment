@@ -17,6 +17,7 @@
   --color-warning-disabled: #debba3;
   --color-subtle: #728b9b;
   --color-skeleton: #d9d9d9;
+  --color-danger: #ae5957;
 }
 /* 모바일 화면(최대 402px) 바깥 영역 배경 */
 body {
