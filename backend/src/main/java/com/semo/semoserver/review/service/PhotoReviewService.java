@@ -8,6 +8,7 @@ import com.semo.semoserver.moment.dto.MomentListItem;
 import com.semo.semoserver.moment.entity.Moment;
 import com.semo.semoserver.moment.repository.MomentQueryRepository;
 import com.semo.semoserver.moment.service.MomentRecalculator;
+import com.semo.semoserver.moment.service.MomentNameGenerator;
 import com.semo.semoserver.participant.entity.Participant;
 import com.semo.semoserver.participant.service.SemoAccessChecker;
 import com.semo.semoserver.photo.entity.Photo;
@@ -43,6 +44,7 @@ public class PhotoReviewService {
     private final PhotoQueryRepository photoQueryRepository;
     private final MomentQueryRepository momentRepository;
     private final MomentRecalculator momentRecalculator;
+    private final MomentNameGenerator momentNameGenerator;
     private final FileStorage fileStorage;
 
     // 확인이 필요한 사진 목록 + 사진마다 후보 Moment
@@ -89,8 +91,8 @@ public class PhotoReviewService {
         if (wantsNew) {
             LocalDateTime t = photo.getTakenAt() != null ? photo.getTakenAt()
                     : (photo.getCreatedAt() != null ? photo.getCreatedAt() : LocalDateTime.now());
-            int number = momentRepository.findAllBySemoId(semoId).size() + 1;
-            target = momentRepository.save(Moment.create(photo.getSemo(), "Moment " + number, t, t, 0));
+            String name = momentNameGenerator.next(semoId);
+            target = momentRepository.save(Moment.create(photo.getSemo(), name, t, t, 0));
         } else {
             target = momentRepository.findById(request.momentId())
                     .filter(m -> m.getSemo().getId().equals(semoId))

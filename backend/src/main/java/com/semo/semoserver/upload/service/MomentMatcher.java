@@ -2,6 +2,7 @@ package com.semo.semoserver.upload.service;
 
 import com.semo.semoserver.moment.entity.Moment;
 import com.semo.semoserver.moment.repository.MomentQueryRepository;
+import com.semo.semoserver.moment.service.MomentNameGenerator;
 import com.semo.semoserver.moment.service.MomentRecalculator;
 import com.semo.semoserver.photo.entity.Photo;
 import com.semo.semoserver.semo.entity.Semo;
@@ -33,6 +34,7 @@ public class MomentMatcher {
     private final MomentQueryRepository momentRepository;
     private final UploadPhotoRepository uploadPhotoRepository;
     private final MomentRecalculator momentRecalculator;
+    private final MomentNameGenerator momentNameGenerator;
 
     public record MatchResult(int newMomentCount, int addedPhotoCount) {
     }
@@ -87,7 +89,7 @@ public class MomentMatcher {
             slots.add(slot);
         }
 
-        int momentNumber = slots.size();
+        int momentNumber = momentNameGenerator.maxNumber(semo.getId());
         int newMomentCount = 0;
         int addedPhotoCount = 0;
         Set<Long> touched = new LinkedHashSet<>();
