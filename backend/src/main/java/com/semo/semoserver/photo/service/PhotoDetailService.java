@@ -76,9 +76,7 @@ public class PhotoDetailService {
     public PhotoDeleteResponse delete(Long guestId, Long photoId) {
         Photo photo = getPhotoOrThrow(photoId);
         Participant me = accessChecker.getMyParticipant(photo.getSemo().getId(), guestId);
-        if (!photo.getParticipant().getId().equals(me.getId())) {
-            throw new CustomException(ErrorCode.FORBIDDEN);
-        }
+        checkOwner(photo, me);
 
         Moment moment = photo.getMoment();
         Long momentId = moment == null ? null : moment.getId();
@@ -107,7 +105,8 @@ public class PhotoDetailService {
     @Transactional
     public PhotoMoveResponse move(Long guestId, Long photoId, Long targetMomentId) {
         Photo photo = getPhotoOrThrow(photoId);
-        accessChecker.getMyParticipant(photo.getSemo().getId(), guestId);
+        Participant me = accessChecker.getMyParticipant(photo.getSemo().getId(), guestId);
+        checkOwner(photo, me);
 
         Moment target = momentRepository.findById(targetMomentId)
                 .filter(m -> m.getSemo().getId().equals(photo.getSemo().getId()))
@@ -184,5 +183,11 @@ public class PhotoDetailService {
     private Photo getPhotoOrThrow(Long photoId) {
         return photoRepository.findDetailById(photoId)
                 .orElseThrow(() -> new CustomException(ErrorCode.PHOTO_NOT_FOUND));
+    }
+
+    private void checkOwner (Photo photo, Participant me) {
+        if (!photo.getParticipant().getId().equals(me.getId())) {
+            throw new CustomException(ErrorCode.FORBIDDEN);
+        }
     }
 }
