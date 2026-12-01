@@ -45,7 +45,7 @@ public class PhotoController {
         return ApiResponse.ok(photoDetailService.delete(guestId, photoId));
     }
 
-    @Operation(summary = "다른 Moment로 이동")
+    @Operation(summary = "다른 Moment로 이동", description = "본인이 올린 사진만. 남의 사진이면 403 FORBIDDEN, 다른 세모의 Moment면 404 MOMENT_NOT_FOUND")
     @PatchMapping("/{photoId}/moment")
     public ApiResponse<PhotoMoveResponse> move(
             @CurrentGuest Long guestId,
