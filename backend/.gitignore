@@ -37,3 +37,6 @@ out/
 .vscode/
 src/main/resources/application-local.yml
 uploads/
+
+# Docker Volume
+_vol/
