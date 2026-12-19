@@ -111,9 +111,11 @@ public class UploadBatch extends BaseTimeEntity {
         return status == UploadStatus.CANCELED;
     }
 
-    // 취소는 업로드 중이거나 실패한 경우만
+    // 취소는 업로드 중·분석 중·실패한 경우
     public boolean canCancel() {
-        return status == UploadStatus.UPLOADING || status == UploadStatus.FAILED;
+        return status == UploadStatus.UPLOADING
+                || status == UploadStatus.ANALYZING
+                || status == UploadStatus.FAILED;
     }
 
     // 다시 시도 전에 업로드 중 상태로 되돌림

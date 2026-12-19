@@ -138,9 +138,13 @@ public class UploadService {
     }
 
     // 5. 업로드 취소: 이번 업로드 사진과 파일을 지우고 CANCELED로
+    //    분석 중이어도 가능. 분석과 동시에 돌지 않게 업로드 행을 잠그고 처리
+    //    (분석이 먼저 잠갔으면 끝날 때까지 기다린 뒤, 이미 COMPLETED면 409)
     @Transactional
     public UploadStatusResponse cancel(Long guestId, Long uploadId) {
-        UploadBatch batch = getMyBatch(guestId, uploadId);
+        UploadBatch batch = uploadBatchRepository.findByIdForUpdate(uploadId)
+                .orElseThrow(() -> new CustomException(ErrorCode.UPLOAD_NOT_FOUND));
+        checkMine(guestId, batch);
         if (batch.isCanceled()) {
             return UploadStatusResponse.from(batch); // 이미 취소됨
         }
@@ -240,11 +244,15 @@ public class UploadService {
     private UploadBatch getMyBatch(Long guestId, Long uploadId) {
         UploadBatch batch = uploadBatchRepository.findById(uploadId)
                 .orElseThrow(() -> new CustomException(ErrorCode.UPLOAD_NOT_FOUND));
+        checkMine(guestId, batch);
+        return batch;
+    }
+
+    private void checkMine(Long guestId, UploadBatch batch) {
         Participant me = accessChecker.getMyParticipant(batch.getSemo().getId(), guestId);
         if (!batch.getParticipant().getId().equals(me.getId())) {
             throw new CustomException(ErrorCode.FORBIDDEN);
         }
-        return batch;
     }
 
     private String originalName(MultipartFile file) {
