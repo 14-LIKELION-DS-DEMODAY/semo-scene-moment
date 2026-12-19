@@ -1,6 +1,8 @@
 spring:
+    application:
+      name: semo-server
   profiles:
-    active: local
+    active: dev
   jpa:
     open-in-view: false
   servlet:

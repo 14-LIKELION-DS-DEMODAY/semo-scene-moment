@@ -1,0 +1,30 @@
+services:
+  app: # app 이하 코드를 도커 이미지 빌드 후 추가!
+    image: semo-app:local
+    container_name: semo-app-dev
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+    depends_on:
+      - semo-mysql
+    restart: unless-stopped
+
+  semo-mysql:
+    image: mysql:8.0.43
+    container_name: semo-mysql-dev
+    environment:
+      MYSQL_ROOT_PASSWORD: semo_root
+      MYSQL_DATABASE: semo_db
+      MYSQL_USER: semo-user
+      MYSQL_PASSWORD: semo_pw
+      TZ: Asia/Seoul
+    command: [
+      "--default-authentication-plugin=caching_sha2_password",
+      "--character-set-server=utf8mb4",
+      "--collation-server=utf8mb4_unicode_ci"
+    ]
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./_vol/mysql:/var/lib/mysql
