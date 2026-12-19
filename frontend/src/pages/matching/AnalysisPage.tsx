@@ -221,10 +221,11 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
 
         {view === 'analyzing' && (
           <>
+            <style>{`@keyframes ring-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.7}}`}</style>
             <div className="relative mx-auto mt-[94px] h-[232px] w-[232px]">
-              <img src={ring1} alt="" className="absolute left-0 top-0 h-[232px] w-[232px]" />
-              <img src={ring2} alt="" className="absolute left-[19px] top-[19px] h-[194px] w-[194px]" />
-              <img src={ring3} alt="" className="absolute left-[37.5px] top-[37.5px] h-[157px] w-[157px]" />
+              <img src={ring1} alt="" className="absolute left-0 top-0 h-[232px] w-[232px] animate-[ring-pulse_2s_ease-in-out_infinite]" />
+              <img src={ring2} alt="" className="absolute left-[19px] top-[19px] h-[194px] w-[194px] animate-[ring-pulse_2s_ease-in-out_infinite]" />
+              <img src={ring3} alt="" className="absolute left-[37.5px] top-[37.5px] h-[157px] w-[157px] animate-[ring-pulse_2s_ease-in-out_infinite]" />
               <img src={logoImg} alt="" className="absolute left-[89px] top-[89px] h-[53px] w-[53px]" />
             </div>
             {unstable && (
