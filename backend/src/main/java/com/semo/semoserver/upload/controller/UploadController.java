@@ -63,7 +63,7 @@ public class UploadController {
         return ApiResponse.ok(uploadService.retry(guestId, uploadId));
     }
 
-    @Operation(summary = "업로드 취소", description = "이번 업로드 사진과 파일을 지우고 CANCELED로. 분석 중·완료된 업로드는 취소 불가(409)")
+    @Operation(summary = "업로드 취소", description = "이번 업로드 사진과 파일을 지우고 CANCELED로. 업로드 중·분석 중·실패만 가능, 완료된 업로드는 409")
     @PostMapping("/api/uploads/{uploadId}/cancel")
     public ApiResponse<UploadStatusResponse> cancel(
             @CurrentGuest Long guestId,
