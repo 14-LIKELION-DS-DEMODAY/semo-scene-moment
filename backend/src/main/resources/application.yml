@@ -1,6 +1,6 @@
 spring:
-    application:
-      name: semo-server
+  application:
+    name: semo-server
   profiles:
     active: dev
   jpa:
