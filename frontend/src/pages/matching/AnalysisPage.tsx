@@ -57,7 +57,7 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
   const [busy, setBusy] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  // 분석 중 취소: 요청 중이거나 안내 후 나가는 중에는 상태 조회와 자동 이동을 멈춤
+  // 분석 중 취소: 요청 중이거나 안내 후 이동하는 중에는 상태 조회와 자동 이동을 멈춤
   const [cancelPhase, setCancelPhase] = useState<'idle' | 'requesting' | 'leaving'>('idle')
   const cancelling = cancelPhase !== 'idle'
   const busyRef = useRef(false)
@@ -113,15 +113,15 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
     navigate(afterAnalysisPath(semoId, uploadId), { replace: true })
   }, [completed, confirmOpen, cancelling, semoId, uploadId, navigate])
 
-  // 토스트를 보여준 뒤 이동
+  // 분석이 이미 끝났다는 토스트를 보여준 뒤 매칭 결과로 이동
   useEffect(() => {
     if (cancelPhase !== 'leaving') return
     const timer = setTimeout(
-      () => navigate(afterCancelPath(semoId), { replace: true }),
+      () => navigate(afterAnalysisPath(semoId, uploadId), { replace: true }),
       LEAVE_DELAY_MS,
     )
     return () => clearTimeout(timer)
-  }, [cancelPhase, semoId, navigate])
+  }, [cancelPhase, semoId, uploadId, navigate])
 
   const goSemo = () => navigate(afterCancelPath(semoId), { replace: true })
 
@@ -162,11 +162,12 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
     if (final) setView(final)
     else toast.show(errorMessage(error))
     busyRef.current = false
+    setConfirmOpen(false)
     setCancelPhase('idle')
   }
 
+  // 응답이 올 때까지 모달을 열어 둔 채 로딩 표시
   const cancelAnalysis = async () => {
-    setConfirmOpen(false)
     if (busyRef.current) return
     busyRef.current = true
     setCancelPhase('requesting')
@@ -181,11 +182,18 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
       try {
         const { status } = await getUpload(uploadId)
         if (!mountedRef.current) return
+        busyRef.current = false
+        setConfirmOpen(false)
         if (status === 'COMPLETED') {
-          navigate(afterAnalysisPath(semoId, uploadId), { replace: true })
-        } else {
-          toast.show('이미 분석이 진행 중이라 취소할 수 없어요.')
+          toast.show('분석이 이미 끝났어요.')
           setCancelPhase('leaving')
+        } else {
+          // 서버 상태에 맞게 화면을 맞추고 조회 재개
+          if (status === 'FAILED') setView('failed')
+          else if (status === 'CANCELED') setView('canceled')
+          else if (status === 'UPLOADING') setView('uploading')
+          else setView('analyzing')
+          setCancelPhase('idle')
         }
       } catch (statusError) {
         if (mountedRef.current) resumeAfterCancelError(statusError)
@@ -248,15 +256,17 @@ function Analysis({ semoId, uploadId }: { semoId: string; uploadId: string }) {
           )}
         </div>
       </div>
-      <ConfirmModal
-        open={confirmOpen}
-        title="분석을 취소하겠습니까?"
-        description={'사진 분석 과정이 취소됩니다.\n취소한 과정은 되돌릴 수 없습니다.'}
-        cancelLabel="분석 계속"
-        confirmLabel="분석 취소"
-        onCancel={() => setConfirmOpen(false)}
-        onConfirm={cancelAnalysis}
-      />
+      <fieldset disabled={cancelPhase === 'requesting'} className="contents">
+        <ConfirmModal
+          open={confirmOpen}
+          title="분석을 취소하겠습니까?"
+          description={'사진 분석 과정이 취소됩니다.\n취소한 과정은 되돌릴 수 없습니다.'}
+          cancelLabel="분석 계속"
+          confirmLabel={cancelPhase === 'requesting' ? '취소하는 중...' : '분석 취소'}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={cancelAnalysis}
+        />
+      </fieldset>
       <Toast message={toast.message} />
     </MobileLayout>
   )
