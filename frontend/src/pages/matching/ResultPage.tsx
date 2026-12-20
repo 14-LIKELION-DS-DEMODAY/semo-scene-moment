@@ -80,6 +80,18 @@ function Result({ semoId, uploadId }: { semoId: string; uploadId: string }) {
   }
 
   const needsReview = result.reviewPhotoCount > 0
+  // 새 순간이 없을 때 순간에 들어간 사진은 모두 기존 순간에 더해진 것
+  const placedPhotoCount = result.analyzedPhotoCount - result.reviewPhotoCount
+  const heading =
+    result.newMomentCount > 0
+      ? `새로운 순간 ${result.newMomentCount}개를 발견했어요!`
+      : placedPhotoCount > 0
+        ? '사진을 순간에 담았어요!'
+        : '사진을 확인해 주세요'
+  const description =
+    result.newMomentCount === 0 && placedPhotoCount <= 0
+      ? '촬영 정보가 부족한 사진이 있어요. 어떤 순간인지 직접 골라 주세요.'
+      : `전체 사진 ${result.analyzedPhotoCount}장 분석 완료`
 
   return (
     <>
@@ -90,11 +102,9 @@ function Result({ semoId, uploadId }: { semoId: string; uploadId: string }) {
       )}
       <div className="flex flex-1 flex-col px-6">
         <h2 className="mt-[60px] text-[26px] font-bold leading-[31px] text-black">
-          새로운 순간 {result.newMomentCount}개를 발견했어요!
+          {heading}
         </h2>
-        <p className="mt-5 text-[14px] leading-[17px] text-black">
-          전체 사진 {result.analyzedPhotoCount}장 분석 완료
-        </p>
+        <p className="mt-5 text-[14px] leading-[17px] text-black">{description}</p>
 
         <ul className="mt-[30px] flex max-h-[494px] flex-col gap-[10px] overflow-y-auto [scrollbar-width:none]">
           {result.moments.map((m) => (
