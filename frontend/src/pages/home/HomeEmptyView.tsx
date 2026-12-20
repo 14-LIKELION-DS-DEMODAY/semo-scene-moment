@@ -27,8 +27,8 @@ export default function HomeEmptyView() {
           className="h-[232px] w-[232px] object-contain"
         />
 
-        <div className="mt-[40px] flex w-[238px] flex-col items-center gap-[16px] text-center text-black">
-          <p className="text-[21px] font-bold leading-[1.2]">아직 참여 중인 세모가 없어요</p>
+        <div className="mt-[40px] flex w-full flex-col items-center gap-[16px] text-center text-black">
+          <p className="whitespace-nowrap text-[21px] font-bold leading-[1.2]">아직 참여 중인 세모가 없어요</p>
           <p className="text-[13px] leading-[1.2]">
             새 세모를 만들거나 친구의 초대 코드로
             <br />
