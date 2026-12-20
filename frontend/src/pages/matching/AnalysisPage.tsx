@@ -28,7 +28,7 @@ const TEXTS: Record<View, { title: string; description: string }> = {
   failed: {
     title: '사진을 분석하지 못했어요.',
     description:
-      '선택한 사진의 정보를 읽던 중 문제가 발생했어요.\n잠시 후 다시 시도하거나 다른 사진을 업로드 해주세요.',
+      '선택한 사진의 정보를 읽던 중 문제가 발생했어요.\n잠시 후 다시 시도하거나 다른 사진을 업로드해주세요.',
   },
   uploading: {
     title: '업로드가 끝나지 않았어요.',
