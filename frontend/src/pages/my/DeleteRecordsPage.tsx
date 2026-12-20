@@ -35,7 +35,7 @@ export default function DeleteRecordsPage() {
             </ul>
           </InfoCard>
           <InfoCard icon={imageIcon} title="업로드된 사진이 함께 삭제되지 않아요.">
-            <p>내가 올린 사진은 사진은 그대로 유지되며,</p>
+            <p>내가 올린 사진은 그대로 유지되며,</p>
             <p>다른 참여자도 계속 볼 수 있어요.</p>
           </InfoCard>
         </div>

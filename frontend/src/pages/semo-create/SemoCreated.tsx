@@ -7,7 +7,7 @@ import MobileLayout from '../../layouts/MobileLayout'
 
 export default function SemoCreated({ semoId }: { semoId: number }) {
   const navigate = useNavigate()
-  const goDetail = () => navigate(`/semo/${semoId}`)
+  const goDetail = () => navigate(`/semo/${semoId}`, { replace: true })
   return (
     <MobileLayout>
       <Header
@@ -33,7 +33,7 @@ export default function SemoCreated({ semoId }: { semoId: number }) {
           친구들을 초대해 같은 순간을 모아보세요.
         </p>
         <div className="mt-auto flex w-full flex-col gap-[15px] pb-[50px]">
-          <Button onClick={() => navigate(`/invite/${semoId}`)}>친구 초대하기</Button>
+          <Button onClick={() => navigate(`/invite/${semoId}`, { replace: true })}>친구 초대하기</Button>
           <Button variant="secondary" onClick={goDetail}>
             참여 중인 세모로 이동
           </Button>
