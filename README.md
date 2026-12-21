@@ -127,7 +127,7 @@
       <img src="docs/team/chaewon.png" width="110" /><br />
       <b><a href="https://github.com/chawon0429">유채원</a></b><br />
       <sub>Frontend</sub><br />
-      <sub>세모 생성 · 초대 · 사진 업로드 · 매칭<br />+ 초기 세팅</sub>
+      <sub>세모 생성 · 초대 · 사진 업로드 · 매칭 + 초기 세팅</sub>
     </td>
     <td align="center" width="180">
       <img src="docs/team/juhyun.png" width="110" /><br />
