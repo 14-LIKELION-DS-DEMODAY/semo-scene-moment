@@ -87,7 +87,7 @@
 | 구분 | 기술 |
 | --- | --- |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router |
-| Backend | Spring Boot, Spring Data JPA, MySQL <!-- TODO: Java 버전, 사진 저장소(S3 등) 확인 --> |
+| Backend | Java 21, Spring Boot, Spring Data JPA, MySQL <!-- TODO: Java 버전, 사진 저장소(S3 등) 확인 --> |
 | Infra | Vercel (Frontend), Docker, GitHub Actions <!-- TODO: 백엔드 서버 환경(EC2 등) 확인 --> |
 | Collaboration | GitHub, Notion, Figma |
 
